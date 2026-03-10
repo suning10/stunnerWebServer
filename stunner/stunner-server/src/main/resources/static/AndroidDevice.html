@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Goal Event Simulator</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0f1117;
+            color: #e0e0e0;
+            padding: 32px;
+            max-width: 600px;
+        }
+
+        h1 { font-size: 22px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+        .subtitle { font-size: 13px; color: #64748b; margin-bottom: 28px; }
+
+        .card {
+            background: #1e2130;
+            border: 1px solid #2d3148;
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #64748b;
+            margin-bottom: 18px;
+        }
+
+        .field { margin-bottom: 16px; }
+
+        label {
+            display: block;
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 6px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            background: #0f1117;
+            border: 1px solid #2d3148;
+            border-radius: 6px;
+            padding: 9px 12px;
+            color: #e0e0e0;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus, select:focus { border-color: #6366f1; }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .toggle {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            inset: 0;
+            background: #334155;
+            border-radius: 24px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .slider::before {
+            content: '';
+            position: absolute;
+            width: 18px; height: 18px;
+            left: 3px; top: 3px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform 0.2s;
+        }
+        .toggle input:checked + .slider { background: #22c55e; }
+        .toggle input:checked + .slider::before { transform: translateX(20px); }
+
+        .toggle-label { font-size: 14px; color: #e0e0e0; }
+
+        .range-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        input[type="range"] {
+            flex: 1;
+            accent-color: #6366f1;
+            cursor: pointer;
+        }
+        .range-val {
+            font-size: 14px;
+            color: #86efac;
+            min-width: 40px;
+            text-align: right;
+        }
+
+        .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+        button {
+            padding: 10px 22px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        button:active { transform: scale(0.97); }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        #btn-send     { background: #6366f1; color: #fff; }
+        #btn-random   { background: #334155; color: #e0e0e0; }
+        #btn-auto     { background: #0e7490; color: #fff; }
+        #btn-auto.on  { background: #ef4444; }
+
+        .section-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #64748b;
+            margin-bottom: 10px;
+        }
+
+        #log {
+            background: #1e2130;
+            border: 1px solid #2d3148;
+            border-radius: 8px;
+            padding: 12px;
+            height: 220px;
+            overflow-y: auto;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .log-entry {
+            padding: 6px 10px;
+            border-radius: 4px;
+            display: flex;
+            gap: 10px;
+            animation: fadeIn 0.15s ease;
+        }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(3px); } to { opacity:1; } }
+
+        .log-entry.ok    { background: #0f2a1a; border-left: 3px solid #22c55e; }
+        .log-entry.err   { background: #2a1010; border-left: 3px solid #ef4444; }
+        .log-time  { color: #475569; flex-shrink: 0; }
+        .log-msg.ok  { color: #86efac; }
+        .log-msg.err { color: #fca5a5; }
+
+        #empty-hint { color: #334155; text-align: center; margin: auto; }
+    </style>
+</head>
+<body>
+
+<h1>Goal Event Simulator</h1>
+<p class="subtitle">Send mock goal events to <code>POST /admin/goal/goal-event</code></p>
+
+<div class="card">
+    <div class="card-title">Event Payload</div>
+
+    <div class="field">
+        <label>Goal</label>
+        <div class="toggle-row">
+            <label class="toggle">
+                <input type="checkbox" id="field-goal" checked>
+                <span class="slider"></span>
+            </label>
+            <span class="toggle-label" id="goal-label">true</span>
+        </div>
+    </div>
+
+    <div class="field">
+        <label>Accuracy</label>
+        <div class="range-row">
+            <input type="range" id="field-accuracy" min="0" max="1" step="0.01" value="0.85">
+            <span class="range-val" id="accuracy-val">0.85</span>
+        </div>
+    </div>
+
+    <div class="field">
+        <label>Zone</label>
+        <select id="field-zone">
+            <option value="left">left</option>
+            <option value="center" selected>center</option>
+            <option value="right">right</option>
+        </select>
+    </div>
+
+    <div class="field">
+        <label>Device ID</label>
+        <input type="text" id="field-deviceId" value="device-01">
+    </div>
+</div>
+
+<div class="actions" style="margin-bottom:24px;">
+    <button id="btn-send">Send Event</button>
+    <button id="btn-random">Randomize</button>
+    <button id="btn-auto">Auto Send (3s)</button>
+</div>
+
+<div class="section-label">Send Log</div>
+<div id="log">
+    <div id="empty-hint">No events sent yet.</div>
+</div>
+
+<script>
+    const API = `${location.protocol}//${location.host}/admin/goal/goal-event`;
+
+    const goalToggle   = document.getElementById('field-goal');
+    const goalLabel    = document.getElementById('goal-label');
+    const accuracyEl   = document.getElementById('field-accuracy');
+    const accuracyVal  = document.getElementById('accuracy-val');
+    const zoneEl       = document.getElementById('field-zone');
+    const deviceIdEl   = document.getElementById('field-deviceId');
+    const btnSend      = document.getElementById('btn-send');
+    const btnRandom    = document.getElementById('btn-random');
+    const btnAuto      = document.getElementById('btn-auto');
+    const logEl        = document.getElementById('log');
+
+    goalToggle.addEventListener('change', () => {
+        goalLabel.textContent = goalToggle.checked ? 'true' : 'false';
+    });
+
+    accuracyEl.addEventListener('input', () => {
+        accuracyVal.textContent = parseFloat(accuracyEl.value).toFixed(2);
+    });
+
+    function getPayload() {
+        return {
+            goal:     goalToggle.checked,
+            accuracy: parseFloat(accuracyEl.value),
+            zone:     zoneEl.value,
+            deviceId: deviceIdEl.value.trim() || 'device-01'
+        };
+    }
+
+    function randomize() {
+        const isGoal = Math.random() > 0.4;
+        goalToggle.checked   = isGoal;
+        goalLabel.textContent = isGoal ? 'true' : 'false';
+
+        const acc = parseFloat((Math.random() * 0.6 + 0.4).toFixed(2));
+        accuracyEl.value     = acc;
+        accuracyVal.textContent = acc.toFixed(2);
+
+        const zones = ['left', 'center', 'right'];
+        zoneEl.value = zones[Math.floor(Math.random() * zones.length)];
+    }
+
+    function addLog(ok, message) {
+        const hint = document.getElementById('empty-hint');
+        if (hint) hint.remove();
+
+        const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+        const entry = document.createElement('div');
+        entry.className = `log-entry ${ok ? 'ok' : 'err'}`;
+        entry.innerHTML = `<span class="log-time">${time}</span><span class="log-msg ${ok ? 'ok' : 'err'}">${message}</span>`;
+        logEl.appendChild(entry);
+        logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    async function sendEvent() {
+        const payload = getPayload();
+        try {
+            const res = await fetch(API, {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body:    JSON.stringify(payload)
+            });
+            if (res.ok) {
+                addLog(true, `Sent → goal: ${payload.goal}, accuracy: ${payload.accuracy}, zone: ${payload.zone}, device: ${payload.deviceId}`);
+            } else {
+                addLog(false, `HTTP ${res.status} — ${await res.text()}`);
+            }
+        } catch (err) {
+            addLog(false, `Request failed: ${err.message}`);
+        }
+    }
+
+    btnSend.addEventListener('click', sendEvent);
+    btnRandom.addEventListener('click', randomize);
+
+    let autoTimer = null;
+    btnAuto.addEventListener('click', () => {
+        if (autoTimer) {
+            clearInterval(autoTimer);
+            autoTimer = null;
+            btnAuto.textContent = 'Auto Send (3s)';
+            btnAuto.classList.remove('on');
+        } else {
+            randomize();
+            sendEvent();
+            autoTimer = setInterval(() => { randomize(); sendEvent(); }, 3000);
+            btnAuto.textContent = 'Stop Auto';
+            btnAuto.classList.add('on');
+        }
+    });
+</script>
+</body>
+</html>
